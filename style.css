@@ -34,3 +34,8 @@ main>.banner-hero{overflow:visible;padding-top:0}
 .banner-hero .hero-banner{flex:none;height:auto;max-height:none;object-fit:contain;object-position:center top}
 html{scroll-padding-top:90px}
 @media(max-width:800px){header{flex-direction:row;align-items:center;gap:12px;padding:6px 4vw}header .brand img{width:54px;height:54px}header nav{gap:8px 12px}header nav a,header nav a.button{font-size:15px}header nav a.button{padding:8px 12px}html{scroll-padding-top:140px}}
+
+/* Separate the banner artwork from the sticky navigation. */
+main>.banner-hero{padding-top:32px;justify-content:flex-start}
+.banner-hero .hero-banner{position:static;display:block;width:100%;height:auto;flex:0 0 auto;max-width:100%;object-fit:contain}
+@media(max-width:800px){main>.banner-hero{padding-top:20px}}
