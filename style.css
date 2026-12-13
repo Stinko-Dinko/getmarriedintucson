@@ -177,3 +177,16 @@ header nav{gap:4px 12px!important}
 header nav a{font-size:14.5px!important}
 header nav a.button{font-size:14px!important}
 }
+
+/* Mobile package-card stacking fix */
+@media(max-width:820px){
+.package-grid,.cards,.about-grid,.credentials,.ceremony-steps{grid-template-columns:minmax(0,1fr)!important}
+.package-grid>*,.cards>*,.about-grid>*{min-width:0}
+.package-grid article.package,article.package{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+.package p{margin:0 0 10px;line-height:1.6}
+.package ul{padding-left:20px;margin:0 0 16px;line-height:1.65}
+.package li{margin-bottom:6px}
+.package .button{display:block;width:100%}
+main>.banner-hero{padding-bottom:0}
+.hero-copy p .button{margin:4px 0}
+}
