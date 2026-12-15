@@ -224,3 +224,8 @@ main>section.simple,.how-inner{padding:56px 24px}
 header nav{gap:16px}
 header nav a{font-size:16px}
 }
+
+/* Anchor clearance: keep section headings clear of the sticky header */
+@media(min-width:821px){html{scroll-padding-top:160px}section[id]{scroll-margin-top:16px}}
+
+
