@@ -190,3 +190,37 @@ header nav a.button{font-size:14px!important}
 main>.banner-hero{padding-bottom:0}
 .hero-copy p .button{margin:4px 0}
 }
+
+/* Desktop layout repair (2026-12-15): keep package cards separated and aligned */
+@media(min-width:821px){
+html{scroll-padding-top:128px}
+img{max-width:100%;height:auto}
+header{flex-wrap:wrap;row-gap:8px}
+header .brand{min-width:0}
+header nav{flex-wrap:wrap;justify-content:flex-end}
+main>section.simple{max-width:1180px;margin-left:auto;margin-right:auto;padding:72px 32px}
+main>section.how{padding:0}
+.how-inner{max-width:1180px;padding:72px 32px}
+.package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch;margin-top:36px}
+.package-grid>article.package{display:flex;flex-direction:column;min-width:0;height:100%;padding:30px 28px}
+.package h3{font-size:32px;line-height:1.12;min-height:1.12em;margin:0 0 10px;overflow-wrap:break-word}
+.package p{line-height:1.6;margin:0 0 12px;overflow-wrap:break-word}
+.package .price{font-size:42px;line-height:1.05;margin:6px 0 16px;white-space:nowrap}
+.package ul{margin:0 0 20px;padding-left:20px;line-height:1.6}
+.package li{margin:0 0 8px;overflow-wrap:break-word}
+.package .button{margin-top:auto;align-self:flex-start}
+.cards{align-items:stretch}
+.cards>*,.credentials>*,.ceremony-steps>*,.about-grid>*{min-width:0}
+.about-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.step{max-width:720px}
+.step:nth-child(3){margin-left:min(24%,180px)}
+}
+@media(min-width:821px) and (max-width:1023px){
+main>section.simple,.how-inner{padding:56px 24px}
+.package-grid{gap:18px}
+.package-grid>article.package{padding:24px 20px}
+.package h3{font-size:28px;min-height:2.24em}
+.package .price{font-size:36px}
+header nav{gap:16px}
+header nav a{font-size:16px}
+}
