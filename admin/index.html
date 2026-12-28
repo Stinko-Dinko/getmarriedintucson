@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookings admin | Get Married in Tucson</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="/style.css">
+<style>
+.admin{max-width:900px;margin:0 auto;padding:48px 6vw 80px}
+.admin h1{font-size:2.6rem;margin:0 0 20px}
+.admin input{font:inherit;padding:10px;border:1px solid #d8cbb4;background:#fffaf0;color:#171512}
+.booking{border:1px solid #d8cbb4;background:#fffaf0;padding:18px;margin:14px 0}
+.booking b{font-size:1.1rem}
+.booking .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.admin button{font:inherit;cursor:pointer;background:#701d2c;color:#f0e9dc;border:1px solid #701d2c;padding:9px 16px;font-weight:bold}
+.admin button.plain{background:transparent;color:#171512;border-color:#d8cbb4}
+.status{text-transform:uppercase;font-size:.8rem;letter-spacing:.08em;color:#b97d55;font-weight:bold}
+</style>
+</head>
+<body>
+<main><section class="admin">
+<h1>Bookings</h1>
+<p id="login"><label>Admin password <input type="password" id="token"></label>
+<button id="go">Open</button></p>
+<p id="msg" role="alert"></p>
+<div id="tools" hidden>
+<button class="plain" id="cleanup">Clear test bookings</button>
+<button class="plain" id="refresh-cal">Refresh calendar blocks</button>
+</div>
+<div id="list"></div>
+</section></main>
+<script>
+const API = "https://get-married-booking.stinkoscorner.workers.dev";
+const fmt = new Intl.DateTimeFormat("en-US",{timeZone:"America/Phoenix",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+let token = sessionStorage.getItem("adminToken") || "";
+async function call(path, body) {
+  const res = await fetch(API + path, {
+    method: body ? "POST" : "GET",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const out = await res.json();
+  if (!res.ok) throw new Error(out.error || res.status);
+  return out;
+}
+async function load() {
+  const msg = document.getElementById("msg");
+  try {
+    const bookings = await call("/api/admin/bookings");
+    sessionStorage.setItem("adminToken", token);
+    document.getElementById("login").hidden = true;
+    document.getElementById("tools").hidden = false;
+    msg.textContent = "";
+    const list = document.getElementById("list");
+    list.innerHTML = bookings.length ? "" : "<p>No bookings yet.</p>";
+    for (const b of bookings) {
+      const div = document.createElement("div");
+      div.className = "booking";
+      div.innerHTML = `<span class="status"></span><br><b></b><br><span class="when"></span><br><span class="who"></span>`;
+      div.querySelector(".status").textContent = b.status;
+      div.querySelector("b").textContent = b.serviceId;
+      div.querySelector(".when").textContent = fmt.format(b.start) + " Arizona";
+      div.querySelector(".who").textContent = `${b.name} · ${b.email}${b.location ? " · " + b.location : ""}${b.notes ? " · " + b.notes : ""}`;
+      if (b.status === "requested") {
+        const row = document.createElement("div"); row.className = "row";
+        const approve = document.createElement("button"); approve.textContent = "Approve date";
+        approve.onclick = async () => { await call("/api/admin/approve", { id: b.id }); load(); };
+        const decline = document.createElement("button"); decline.className = "plain"; decline.textContent = "Decline";
+        decline.onclick = async () => { await call("/api/admin/decline", { id: b.id }); load(); };
+        row.append(approve, decline); div.appendChild(row);
+      }
+      list.appendChild(div);
+    }
+  } catch (e) { msg.textContent = "Could not open bookings: " + e.message; }
+}
+document.getElementById("go").onclick = () => { token = document.getElementById("token").value; load(); };
+document.getElementById("cleanup").onclick = async () => {
+  const out = await call("/api/admin/cleanup-tests", {});
+  document.getElementById("msg").textContent = `Removed ${out.removed} test booking(s).`;
+  load();
+};
+document.getElementById("refresh-cal").onclick = async () => {
+  const out = await call("/api/admin/refresh-calendar", {});
+  document.getElementById("msg").textContent = `Calendar refreshed: ${out.busy} busy blocks, ${out.soft} Band Practice.`;
+};
+if (token) load();
+</script>
+</body>
+</html>
