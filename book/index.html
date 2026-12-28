@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book | Get Married in Tucson</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/style.css">
+<style>
+.book-wrap{max-width:1080px;margin:0 auto;padding:56px 6vw 80px}
+.book-wrap h1{font-size:clamp(2.4rem,6vw,4rem);margin:0 0 10px}
+.book-desc{font-size:18px;line-height:1.65;white-space:pre-line}
+.book-meta{color:var(--copper,#b97d55);font-weight:bold;margin:14px 0 30px}
+.book-wrap h2{margin:36px 0 14px}
+.picker{display:grid;grid-template-columns:1.6fr 1fr;gap:36px;align-items:start}
+@media(max-width:760px){.picker{grid-template-columns:1fr}}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cal-head b{font-family:'Pirata One',Georgia,serif;font-size:26px;font-weight:400}
+.cal-head button,.cal-grid button,.times button{font:inherit;cursor:pointer;background:#fffaf0;color:#171512;border:1px solid #d8cbb4;padding:10px 14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal-grid .dow{font-weight:bold;color:#b97d55;padding:6px}
+.cal-grid button{padding:13px 0}
+.cal-grid button:disabled{color:#b9ac97;cursor:default;background:#f0e9dc}
+.cal-grid button[aria-pressed="true"],.times button[aria-pressed="true"]{background:#701d2c;color:#f0e9dc;border-color:#701d2c}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.book-form{display:grid;gap:16px;margin-top:10px}
+.book-form label{font-weight:bold;display:grid;gap:6px}
+.book-form input,.book-form textarea{font:inherit;padding:12px;border:1px solid #d8cbb4;background:#fffaf0;color:#171512}
+.book-error{color:#701d2c;font-weight:bold;min-height:1.4em}
+.book-done{background:#171512;color:#f0e9dc;padding:28px;font-size:18px;line-height:1.65}
+</style>
+</head>
+<body>
+<main>
+<section class="book-wrap">
+<p class="tag">GET MARRIED IN TUCSON</p>
+<h1 id="svc-name">Loading…</h1>
+<p class="book-desc" id="svc-desc"></p>
+<p class="book-meta" id="svc-meta"></p>
+<div id="picker">
+<div class="picker">
+<div>
+<div class="cal-head"><button type="button" id="prev">← Prev</button><b id="month"></b><button type="button" id="next">Next →</button></div>
+<div class="cal-grid" id="cal"></div>
+</div>
+<div>
+<h2 id="day-label" style="margin-top:0">Pick a day</h2>
+<p>All times Arizona time.</p>
+<div class="times" id="times"></div>
+</div>
+</div>
+<h2>Your details</h2>
+<form class="book-form" id="form">
+<label>Your name <input name="name" required autocomplete="name"></label>
+<label>Email <input name="email" type="email" required autocomplete="email"></label>
+<label id="loc-label" hidden>Ceremony location <input name="location" autocomplete="street-address"></label>
+<label>Anything I should know? <textarea name="notes" rows="4"></textarea></label>
+<p class="book-error" id="error" role="alert"></p>
+<button class="button" type="submit" id="submit">Book it</button>
+</form>
+</div>
+<div class="book-done" id="done" hidden></div>
+</section>
+</main>
+<script>
+const API = "https://get-married-booking.stinkoscorner.workers.dev";
+const params = new URLSearchParams(location.search);
+const serviceId = params.get("service") || "vibe-check";
+const fmtDay = new Intl.DateTimeFormat("en-US",{timeZone:"America/Phoenix",weekday:"short",month:"short",day:"numeric"});
+const fmtTime = new Intl.DateTimeFormat("en-US",{timeZone:"America/Phoenix",hour:"numeric",minute:"2-digit"});
+let svc = null, slots = [], chosenDay = null, chosenSlot = null;
+
+async function load() {
+  const services = await (await fetch(API + "/api/services")).json();
+  svc = services.find(s => s.id === serviceId);
+  if (!svc) { document.getElementById("svc-name").textContent = "That booking page does not exist."; return; }
+  document.title = svc.name + " | Get Married in Tucson";
+  document.getElementById("svc-name").textContent = svc.name;
+  document.getElementById("svc-desc").textContent = svc.description || "";
+  const price = svc.priceCents ? "$" + (svc.priceCents/100).toLocaleString() : "Free";
+  document.getElementById("svc-meta").textContent =
+    price + " · " + svc.minutes + " minutes · " + (svc.location === "video" ? "Video call" : "In person");
+  if (svc.location === "in-person") {
+    document.getElementById("loc-label").hidden = false;
+    document.querySelector("[name=location]").required = true;
+  }
+  if (svc.flow === "approval") document.getElementById("submit").textContent = "Request this date";
+  slots = await (await fetch(API + "/api/availability?service=" + serviceId + "&to=" + (Date.now() + 365*86400e3))).json();
+  renderDays();
+}
+let viewYear, viewMonth;
+const phx = ms => new Date(new Date(ms).toLocaleString("en-US",{timeZone:"America/Phoenix"}));
+function renderDays() {
+  const first = phx(slots.length ? slots[0].start : Date.now());
+  viewYear = first.getFullYear(); viewMonth = first.getMonth();
+  renderMonth();
+}
+function renderMonth() {
+  const byDay = new Map();
+  for (const s of slots) {
+    const d = phx(s.start);
+    const key = d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(s);
+  }
+  document.getElementById("month").textContent =
+    new Date(viewYear, viewMonth).toLocaleString("en-US",{month:"long",year:"numeric"});
+  const cal = document.getElementById("cal");
+  cal.innerHTML = "";
+  for (const dow of ["Su","Mo","Tu","We","Th","Fr","Sa"]) {
+    const el = document.createElement("span"); el.className="dow"; el.textContent=dow; cal.appendChild(el);
+  }
+  const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+  for (let i=0;i<firstDow;i++) cal.appendChild(document.createElement("span"));
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+  for (let d=1; d<=daysInMonth; d++) {
+    const key = viewYear+"-"+viewMonth+"-"+d;
+    const daySlots = byDay.get(key) || [];
+    const b = document.createElement("button");
+    b.type="button"; b.textContent=d; b.disabled=!daySlots.length;
+    b.setAttribute("aria-pressed", chosenDay===key);
+    b.onclick=()=>{ chosenDay=key; chosenSlot=null; renderMonth(); renderTimes(daySlots, d); };
+    cal.appendChild(b);
+  }
+}
+function renderTimes(daySlots, d) {
+  document.getElementById("day-label").textContent =
+    new Date(viewYear, viewMonth, d).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  const times = document.getElementById("times");
+  times.innerHTML = "";
+  for (const s of daySlots) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = fmtTime.format(s.start); b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      chosenSlot = s;
+      times.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    };
+    times.appendChild(b);
+  }
+}
+document.getElementById("prev").onclick=()=>{ viewMonth--; if(viewMonth<0){viewMonth=11;viewYear--;} renderMonth(); };
+document.getElementById("next").onclick=()=>{ viewMonth++; if(viewMonth>11){viewMonth=0;viewYear++;} renderMonth(); };
+document.getElementById("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = document.getElementById("error");
+  err.textContent = "";
+  if (!chosenSlot) { err.textContent = "Pick a day and a time first."; return; }
+  const data = Object.fromEntries(new FormData(e.target));
+  const btn = document.getElementById("submit");
+  btn.disabled = true; btn.textContent = "Booking…";
+  try {
+    const res = await fetch(API + "/api/book", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ serviceId, start: chosenSlot.start, ...data }),
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || "Something went wrong. Try again.");
+    if (out.payUrl) { location.href = out.payUrl; return; }
+    document.getElementById("picker").hidden = true;
+    const done = document.getElementById("done");
+    done.hidden = false;
+    done.textContent = out.status === "requested"
+      ? "Request received. Check your email, and I will confirm your date personally before any payment."
+      : "Booked. Check your email for your confirmation with everything you need.";
+  } catch (ex) {
+    err.textContent = ex.message;
+    btn.disabled = false; btn.textContent = "Book it";
+  }
+});
+load();
+</script>
+</body>
+</html>
